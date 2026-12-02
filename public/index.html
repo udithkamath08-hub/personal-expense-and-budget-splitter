@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitLedger — Personal Expense & Budget Splitter</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- AUTH SCREEN -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo">₹</div>
+        <div>
+          <h1>SplitLedger</h1>
+          <p>Personal Expense, Budget &amp; Group Splitter</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Sign In</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">Create Account</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form">
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <input type="email" id="login-email" required placeholder="aarav@college.edu" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+
+        <div class="demo-box">
+          <p class="demo-title">Quick Demo Login (Viva Mode — password: <code>password123</code>)</p>
+          <div class="demo-chips">
+            <button type="button" class="chip-btn" data-demo-email="aarav@college.edu">Aarav Sharma</button>
+            <button type="button" class="chip-btn" data-demo-email="priya@college.edu">Priya Nair</button>
+            <button type="button" class="chip-btn" data-demo-email="rohan@college.edu">Rohan Verma</button>
+            <button type="button" class="chip-btn" data-demo-email="sneha@college.edu">Sneha Kulkarni</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="auth-form hidden">
+        <div class="form-group">
+          <label for="reg-name">Full Name</label>
+          <input type="text" id="reg-name" required placeholder="e.g. Kabir Mehta" />
+        </div>
+        <div class="form-group">
+          <label for="reg-email">Email Address</label>
+          <input type="email" id="reg-email" required placeholder="kabir@college.edu" />
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Password (min 6 chars)</label>
+          <input type="password" id="reg-password" required minlength="6" placeholder="Create password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-logo sm">₹</div>
+        <div>
+          <span class="brand-name">SplitLedger</span>
+          <span class="brand-sub">DBMS Micro-Project</span>
+        </div>
+        <button id="close-sidebar-btn" class="icon-btn mobile-only" aria-label="Close menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">📊</span> Dashboard
+        </button>
+        <button class="nav-item" data-view="expenses">
+          <span class="nav-icon">💸</span> Personal Expenses
+        </button>
+        <button class="nav-item" data-view="budgets">
+          <span class="nav-icon">🎯</span> Monthly Budgets
+        </button>
+        <button class="nav-item" data-view="groups">
+          <span class="nav-icon">🤝</span> Group Splitter
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="open-sql-modal-btn" class="btn btn-outline btn-block sql-showcase-btn">
+          <span>🗄️</span> View SQL Schema &amp; Queries
+        </button>
+
+        <div class="user-card">
+          <div id="user-avatar" class="avatar">A</div>
+          <div class="user-meta">
+            <div id="user-name-display" class="user-name">User</div>
+            <div id="user-email-display" class="user-email">user@college.edu</div>
+          </div>
+          <button id="logout-btn" class="icon-btn" title="Log Out">⎋</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="open-sidebar-btn" class="icon-btn mobile-only" aria-label="Open menu">☰</button>
+          <h2 id="page-title">Analytics Dashboard</h2>
+        </div>
+        <div class="topbar-actions">
+          <label class="month-picker-wrap">
+            <span>Month:</span>
+            <input type="month" id="global-month-picker" />
+          </label>
+          <button id="alerts-badge-btn" class="btn btn-light alert-pill" title="Budget Alerts from SQL Trigger">
+            🔔 <span id="alert-count-badge">0</span>
+          </button>
+          <button id="quick-add-expense-btn" class="btn btn-primary">+ Add Expense</button>
+        </div>
+      </header>
+
+      <main class="content-body">
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="view-dashboard" class="view-section">
+          <div id="dashboard-alert-banner" class="alert-banner hidden"></div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Personal Spend (<span class="month-label"></span>)</div>
+              <div id="kpi-spend" class="kpi-value">₹0.00</div>
+              <div id="kpi-spend-sub" class="kpi-sub">0 transactions</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Remaining Budget</div>
+              <div id="kpi-remaining" class="kpi-value">₹0.00</div>
+              <div id="kpi-remaining-sub" class="kpi-sub">Budget: ₹0.00</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total You Owe (Groups)</div>
+              <div id="kpi-owe" class="kpi-value text-danger">₹0.00</div>
+              <div class="kpi-sub">Across all shared groups</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total Owed to You</div>
+              <div id="kpi-owed" class="kpi-value text-success">₹0.00</div>
+              <div class="kpi-sub">Net receivable balance</div>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Category-Wise Spending</h3>
+                <span class="badge">JOIN + GROUP BY + SUM</span>
+              </div>
+              <div class="chart-split">
+                <div id="category-donut-wrap" class="donut-wrap"></div>
+                <div id="category-legend" class="legend-list"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Spend vs. Budget &amp; Payment Modes</h3>
+                <span class="badge">HAVING &ge; 75% Alerts</span>
+              </div>
+              <div id="spend-vs-budget-bars" class="bar-chart-list"></div>
+              <div class="divider"></div>
+              <h4 class="sub-heading">Payment Mode Split</h4>
+              <div id="payment-mode-pills" class="payment-pills"></div>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Monthly Spending Trend</h3>
+                <span class="badge">GROUP BY Month</span>
+              </div>
+              <div id="monthly-trend-chart" class="trend-chart"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>High-Utilization Categories (&ge; 75%)</h3>
+                <button class="btn btn-sm btn-light" data-jump-view="budgets">Manage Budgets →</button>
+              </div>
+              <div id="high-util-list" class="high-util-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: PERSONAL EXPENSES -->
+        <section id="view-expenses" class="view-section hidden">
+          <div class="card filter-bar">
+            <div class="filter-controls">
+              <input type="text" id="filter-search" placeholder="Search description or category..." />
+              <select id="filter-category">
+                <option value="">All Categories</option>
+              </select>
+              <select id="filter-mode">
+                <option value="">All Payment Modes</option>
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+              </select>
+              <select id="filter-sort">
+                <option value="date_desc">Newest First</option>
+                <option value="date_asc">Oldest First</option>
+                <option value="amount_desc">Highest Amount</option>
+                <option value="amount_asc">Lowest Amount</option>
+              </select>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="filter-all-months" /> All Months
+              </label>
+            </div>
+            <button id="add-expense-btn-2" class="btn btn-primary">+ New Expense</button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Transaction History</h3>
+              <span id="expenses-count-label" class="muted-text">0 entries</span>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Mode</th>
+                    <th class="text-right">Amount</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="expenses-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: MONTHLY BUDGETS -->
+        <section id="view-budgets" class="view-section hidden">
+          <div class="dashboard-grid budget-top-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Set Monthly Category Limit</h3>
+                <span class="badge">UNIQUE (user, category, month)</span>
+              </div>
+              <form id="budget-form" class="inline-form">
+                <div class="form-group">
+                  <label for="budget-category">Category</label>
+                  <select id="budget-category" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="budget-limit">Monthly Limit (₹)</label>
+                  <input type="number" id="budget-limit" step="0.01" min="1" required placeholder="5000" />
+                </div>
+                <button type="submit" class="btn btn-primary">Save Limit</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>SQL Trigger Alert Log (<code>trg_budget_threshold_alert</code>)</h3>
+                <span class="badge badge-warn">&ge; 90% Threshold</span>
+              </div>
+              <div id="budget-alerts-log" class="alerts-log"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Budget Progress (<span class="month-label"></span>) — via <code>user_monthly_summary</code> View</h3>
+            </div>
+            <div id="budget-cards-grid" class="budget-cards-grid"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: GROUP EXPENSE SPLITTER -->
+        <section id="view-groups" class="view-section hidden">
+          <div class="groups-layout">
+            <!-- Left: Groups List -->
+            <div class="card groups-sidebar-card">
+              <div class="card-header">
+                <h3>Your Groups</h3>
+                <button id="open-create-group-btn" class="btn btn-sm btn-primary">+ New Group</button>
+              </div>
+              <div id="groups-list" class="groups-list"></div>
+            </div>
+
+            <!-- Right: Selected Group Detail -->
+            <div id="group-detail-panel" class="group-detail-panel">
+              <div class="card empty-state">
+                <p>Select a group on the left or create a new one to split expenses.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT EXPENSE -->
+  <div id="expense-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="expense-modal-title">Add Personal Expense</h3>
+        <button class="icon-btn close-modal" data-close="expense-modal">✕</button>
+      </div>
+      <form id="expense-form" class="modal-body">
+        <input type="hidden" id="exp-id" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="exp-amount">Amount (₹)</label>
+            <input type="number" id="exp-amount" step="0.01" min="0.01" required placeholder="250.00" />
+          </div>
+          <div class="form-group">
+            <label for="exp-date">Date</label>
+            <input type="date" id="exp-date" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="exp-category">Category</label>
+            <select id="exp-category" required></select>
+          </div>
+          <div class="form-group">
+            <label for="exp-mode">Payment Mode</label>
+            <select id="exp-mode" required>
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="exp-desc">Description</label>
+          <input type="text" id="exp-desc" placeholder="e.g. Lunch at cafeteria" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light close-modal" data-close="expense-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE GROUP -->
+  <div id="create-group-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Create Expense Group</h3>
+        <button class="icon-btn close-modal" data-close="create-group-modal">✕</button>
+      </div>
+      <form id="create-group-form" class="modal-body">
+        <div class="form-group">
+          <label for="grp-name">Group Name</label>
+          <input type="text" id="grp-name" required placeholder="e.g. Goa Trip or Roommates" />
+        </div>
+        <div class="form-group">
+          <label for="grp-desc">Description</label>
+          <input type="text" id="grp-desc" placeholder="Shared trip or flat expenses" />
+        </div>
+        <div class="form-group">
+          <label>Add Registered Members</label>
+          <div id="grp-members-checkboxes" class="checkbox-grid"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light close-modal" data-close="create-group-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Group</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD SHARED EXPENSE -->
+  <div id="shared-expense-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Add Shared Group Expense</h3>
+        <button class="icon-btn close-modal" data-close="shared-expense-modal">✕</button>
+      </div>
+      <form id="shared-expense-form" class="modal-body">
+        <div class="form-group">
+          <label for="se-title">Expense Title</label>
+          <input type="text" id="se-title" required placeholder="e.g. Dinner at Baga Beach" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="se-amount">Total Amount (₹)</label>
+            <input type="number" id="se-amount" step="0.01" min="0.01" required placeholder="1200.00" />
+          </div>
+          <div class="form-group">
+            <label for="se-date">Date</label>
+            <input type="date" id="se-date" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="se-paid-by">Paid By</label>
+            <select id="se-paid-by" required></select>
+          </div>
+          <div class="form-group">
+            <label for="se-category">Category</label>
+            <select id="se-category" required></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Split Method</label>
+          <div class="radio-tabs">
+            <label><input type="radio" name="se-split-type" value="EQUAL" checked /> Equal Split</label>
+            <label><input type="radio" name="se-split-type" value="EXACT" /> Exact Custom Amounts</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label id="se-splits-label">Select Members &amp; Shares</label>
+          <div id="se-splits-container" class="splits-editor"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light close-modal" data-close="shared-expense-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Shared Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTLE UP -->
+  <div id="settle-modal" class="modal-backdrop hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Record Settlement</h3>
+        <button class="icon-btn close-modal" data-close="settle-modal">✕</button>
+      </div>
+      <form id="settle-form" class="modal-body">
+        <input type="hidden" id="settle-group-id" />
+        <input type="hidden" id="settle-payer-id" />
+        <input type="hidden" id="settle-receiver-id" />
+        <p id="settle-summary-text" class="settle-summary-text"></p>
+        <div class="form-group">
+          <label for="settle-amount">Amount (₹)</label>
+          <input type="number" id="settle-amount" step="0.01" min="0.01" required />
+        </div>
+        <div class="form-group">
+          <label for="settle-note">Payment Note</label>
+          <input type="text" id="settle-note" value="Settled via UPI" />
+        </div>
+        <p class="hint-text">
+          Inserting into <code>settlements</code> fires the <code>AFTER INSERT</code> SQL trigger <code>trg_after_settlement_insert</code> to mark matching <code>expense_splits</code> as settled.
+        </p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light close-modal" data-close="settle-modal">Cancel</button>
+          <button type="submit" class="btn btn-success">Confirm Settle Up</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: VIEW SQL SCHEMA & QUERIES (VIVA SHOWCASE) -->
+  <div id="sql-modal" class="modal-backdrop hidden">
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <div>
+          <h3>SQL Schema, ER Relationships &amp; Analytics Queries</h3>
+          <p class="muted-text">DBMS Micro-Project Viva Reference &amp; Live Database Inspector</p>
+        </div>
+        <button class="icon-btn close-modal" data-close="sql-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="sub-tabs">
+          <button class="sub-tab active" data-sql-tab="er">ER &amp; 3NF Schema</button>
+          <button class="sub-tab" data-sql-tab="live">Live DB Views &amp; Counts</button>
+          <button class="sub-tab" data-sql-tab="triggers">Views &amp; Triggers SQL</button>
+          <button class="sub-tab" data-sql-tab="queries">Complex Queries</button>
+        </div>
+
+        <!-- Tab 1: ER Diagram & 3NF -->
+        <div id="sql-tab-er" class="sql-tab-pane">
+          <div class="er-diagram-box">
+            <h4>Entity-Relationship (ER) Overview — 3NF Normalized Tables</h4>
+            <div class="er-grid">
+              <div class="er-node">
+                <div class="er-title">users</div>
+                <ul><li><b>PK</b> user_id</li><li>full_name (NOT NULL)</li><li>email (UNIQUE)</li><li>password_hash</li></ul>
+              </div>
+              <div class="er-node">
+                <div class="er-title">categories</div>
+                <ul><li><b>PK</b> category_id</li><li>category_name (UNIQUE)</li><li>icon, color</li></ul>
+              </div>
+              <div class="er-node">
+                <div class="er-title">budgets</div>
+                <ul><li><b>PK</b> budget_id</li><li><b>FK</b> user_id → users</li><li><b>FK</b> category_id → categories</li><li>budget_month, monthly_limit (&gt;0)</li></ul>
+              </div>
+              <div class="er-node">
+                <div class="er-title">expenses</div>
+                <ul><li><b>PK</b> expense_id</li><li><b>FK</b> user_id → users</li><li><b>FK</b> category_id → categories</li><li>amount (&gt;0), payment_mode (CHECK)</li></ul>
+              </div>
+              <div class="er-node">
+                <div class="er-title">budget_alerts</div>
+                <ul><li><b>PK</b> alert_id</li><li><b>FK</b> user_id, category_id</li><li>usage_percent (&ge;90%)</li><li>Populated by Trigger</li></ul>
+              </div>
+              <div class="er-node">
+                <div class="er-title">groups</div>
+                <ul><li><b>PK</b> group_id</li><li>group_name, description</li><li><b>FK</b> created_by → users</li></ul>
+              </div>
+              <div class="er-node">
+                <div class="er-title">group_members</div>
+                <ul><li><b>PK,FK</b> group_id → groups</li><li><b>PK,FK</b> user_id → users</li><li>Resolves M:N relationship</li></ul>
+              </div>
+              <div class="er-node">
+                <div class="er-title">shared_expenses</div>
+                <ul><li><b>PK</b> shared_expense_id</li><li><b>FK</b> group_id, paid_by, category_id</li><li>total_amount (&gt;0), split_type</li></ul>
+              </div>
+              <div class="er-node">
+                <div class="er-title">expense_splits</div>
+                <ul><li><b>PK</b> split_id</li><li><b>FK</b> shared_expense_id, user_id</li><li>share_amount (&gt;0), is_settled</li></ul>
+              </div>
+              <div class="er-node">
+                <div class="er-title">settlements</div>
+                <ul><li><b>PK</b> settlement_id</li><li><b>FK</b> group_id, payer_id, receiver_id</li><li>amount (&gt;0), payer &ne; receiver</li></ul>
+              </div>
+            </div>
+            <div class="norm-notes">
+              <p><strong>1NF:</strong> Every column stores atomic values; multi-valued group memberships and expense shares are decomposed into <code>group_members</code> and <code>expense_splits</code>.</p>
+              <p><strong>2NF:</strong> All non-key attributes depend on the full primary key (including composite PK <code>(group_id, user_id)</code> in <code>group_members</code>).</p>
+              <p><strong>3NF:</strong> No transitive dependencies — category metadata lives in <code>categories</code>, user details live in <code>users</code>, and all foreign keys enforce referential integrity with <code>ON DELETE CASCADE</code>.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Live DB Inspector -->
+        <div id="sql-tab-live" class="sql-tab-pane hidden">
+          <div id="live-db-inspector">Loading live SQL metadata...</div>
+        </div>
+
+        <!-- Tab 3: Views & Triggers SQL -->
+        <div id="sql-tab-triggers" class="sql-tab-pane hidden">
+          <pre class="sql-code"><code>-- View 1: user_monthly_summary
+CREATE OR REPLACE VIEW user_monthly_summary AS
+SELECT e.user_id, c.category_id, c.category_name,
+       DATE_FORMAT(e.expense_date, '%Y-%m') AS expense_month,
+       COUNT(e.expense_id) AS transaction_count,
+       ROUND(SUM(e.amount), 2) AS total_spent,
+       COALESCE(b.monthly_limit, 0.00) AS monthly_limit
+FROM expenses e
+INNER JOIN categories c ON e.category_id = c.category_id
+LEFT JOIN budgets b ON b.user_id = e.user_id
+  AND b.category_id = e.category_id
+  AND b.budget_month = DATE_FORMAT(e.expense_date, '%Y-%m')
+GROUP BY e.user_id, c.category_id, c.category_name, expense_month, b.monthly_limit;
+
+-- View 2: group_balances_view
+CREATE OR REPLACE VIEW group_balances_view AS
+SELECT gm.group_id, g.group_name, u.user_id, u.full_name,
+       ROUND(COALESCE(paid_tbl.total_paid, 0) - COALESCE(share_tbl.total_share, 0)
+           + COALESCE(sent_tbl.settlements_paid, 0) - COALESCE(recv_tbl.settlements_received, 0), 2) AS net_balance
+FROM group_members gm
+INNER JOIN `groups` g ON gm.group_id = g.group_id
+INNER JOIN users u ON gm.user_id = u.user_id ... ;
+
+-- Trigger 1: AFTER INSERT ON settlements -> updates expense_splits.is_settled
+CREATE TRIGGER trg_after_settlement_insert
+AFTER INSERT ON settlements
+FOR EACH ROW
+BEGIN
+    -- Marks matching unsettled expense_splits between payer and receiver as TRUE
+    UPDATE expense_splits es
+    INNER JOIN shared_expenses se ON es.shared_expense_id = se.shared_expense_id
+    SET es.is_settled = TRUE
+    WHERE se.group_id = NEW.group_id
+      AND se.paid_by = NEW.receiver_id
+      AND es.user_id = NEW.payer_id
+      AND es.is_settled = FALSE ...;
+END;
+
+-- Trigger 2: AFTER INSERT ON expenses -> logs budget alert at >= 90% utilization
+CREATE TRIGGER trg_budget_threshold_alert
+AFTER INSERT ON expenses
+FOR EACH ROW
+BEGIN
+    -- Computes monthly SUM(amount) / monthly_limit and inserts into budget_alerts if >= 90%
+END;</code></pre>
+        </div>
+
+        <!-- Tab 4: Complex Queries -->
+        <div id="sql-tab-queries" class="sql-tab-pane hidden">
+          <pre class="sql-code"><code>-- 1. Category-wise spending vs monthly budget (JOIN + GROUP BY + SUM + COUNT)
+SELECT c.category_name, COUNT(e.expense_id) AS tx_count,
+       SUM(e.amount) AS total_spent, COALESCE(b.monthly_limit, 0) AS monthly_limit
+FROM expenses e
+INNER JOIN categories c ON e.category_id = c.category_id
+LEFT JOIN budgets b ON b.user_id = e.user_id AND b.category_id = e.category_id
+  AND b.budget_month = '2026-12'
+WHERE e.user_id = 1 AND DATE_FORMAT(e.expense_date, '%Y-%m') = '2026-12'
+GROUP BY c.category_id, c.category_name, b.monthly_limit
+ORDER BY total_spent DESC;
+
+-- 2. Categories exceeding 75% of budget (JOIN + GROUP BY + HAVING)
+SELECT c.category_name, SUM(e.amount) AS total_spent, b.monthly_limit,
+       ROUND((SUM(e.amount) / b.monthly_limit) * 100, 2) AS utilization_pct
+FROM expenses e
+INNER JOIN categories c ON e.category_id = c.category_id
+INNER JOIN budgets b ON b.user_id = e.user_id AND b.category_id = e.category_id
+  AND b.budget_month = DATE_FORMAT(e.expense_date, '%Y-%m')
+WHERE e.user_id = 1
+GROUP BY c.category_id, c.category_name, b.monthly_limit
+HAVING SUM(e.amount) >= 0.75 * b.monthly_limit;
+
+-- 3. Payment mode distribution (GROUP BY + SUM + COUNT)
+SELECT payment_mode, COUNT(expense_id) AS tx_count, SUM(amount) AS total_amount
+FROM expenses
+WHERE user_id = 1
+GROUP BY payment_mode;</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
